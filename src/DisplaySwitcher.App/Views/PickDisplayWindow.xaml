@@ -1,0 +1,25 @@
+<Window x:Class="DisplaySwitcher.App.Views.PickDisplayWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:l="clr-namespace:DisplaySwitcher.App.Localization"
+        Title="{l:T Pick.Title}" Width="480" SizeToContent="Height" MaxHeight="640"
+        Style="{StaticResource WindowStyle}" ResizeMode="NoResize" WindowStartupLocation="CenterOwner"
+        ShowInTaskbar="False" Icon="/Assets/app.ico">
+    <StackPanel Margin="24">
+        <TextBlock x:Name="PromptText" FontSize="15" TextWrapping="Wrap" Margin="0,0,0,14" />
+        <ListBox x:Name="DisplayList" MaxHeight="380" MouseDoubleClick="OnOk">
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <StackPanel>
+                        <TextBlock Text="{Binding Title}" FontWeight="SemiBold" />
+                        <TextBlock Text="{Binding Subtitle}" Style="{StaticResource CaptionText}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <Button Style="{StaticResource AccentButton}" Content="{l:T Pick.Use}" Padding="16,6" Margin="0,0,8,0" Click="OnOk" IsDefault="True" />
+            <Button Content="{l:T Common.Cancel}" Padding="16,6" IsCancel="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>

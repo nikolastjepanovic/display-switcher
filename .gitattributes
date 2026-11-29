@@ -1,0 +1,16 @@
+# Normalise line endings in the repository, use CRLF for Windows-only files on checkout.
+* text=auto
+
+*.cs      text diff=csharp
+*.xaml    text
+*.csproj  text
+*.props   text
+*.sln     text eol=crlf
+*.ps1     text eol=crlf
+*.iss     text eol=crlf
+*.md      text
+*.json    text
+*.yml     text
+
+*.ico     binary
+*.png     binary

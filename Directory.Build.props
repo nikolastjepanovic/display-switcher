@@ -1,0 +1,24 @@
+<Project>
+  <PropertyGroup>
+    <!-- Single source of truth for the version. The release workflow overrides it from the git tag. -->
+    <Version>0.1.0</Version>
+    <Authors>Nikola Stjepanovic</Authors>
+    <Company>Nikola Stjepanovic</Company>
+    <Product>Display Switcher</Product>
+    <Copyright>Copyright (c) 2026 Nikola Stjepanovic</Copyright>
+    <RepositoryUrl>https://github.com/nikolastjepanovic/display-switcher</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <PackageLicenseExpression>PolyForm-Noncommercial-1.0.0</PackageLicenseExpression>
+
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Deterministic>true</Deterministic>
+    <!-- Native interop deliberately uses classic DllImport for structs with inline strings. -->
+    <NoWarn>$(NoWarn);SYSLIB1054</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' == 'true'">
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+  </PropertyGroup>
+</Project>

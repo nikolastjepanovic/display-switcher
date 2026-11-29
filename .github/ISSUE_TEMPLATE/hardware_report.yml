@@ -1,0 +1,42 @@
+name: Hardware compatibility report
+description: Tell us how Display Switcher works with your graphics card, monitors and TVs
+labels: [hardware-report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Every report helps other people know whether Display Switcher works with their setup.
+        Reports are added to the [compatibility matrix](https://github.com/nikolastjepanovic/display-switcher/blob/main/docs/supported-hardware.md).
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostic report
+      description: In the app open **Graphics & ports → Copy diagnostic report** and paste it here (serial numbers are masked).
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What did you test?
+      description: Tick everything that **worked**.
+      options:
+        - label: All graphics cards and displays were detected correctly
+        - label: Turning a display off and on again
+        - label: Resolution and refresh rate were kept after turning a display back on
+        - label: Making another display the main display
+        - label: Saving and applying profiles
+        - label: Keyboard shortcuts
+        - label: Sound stayed on my device when the TV/monitor turned on or off
+        - label: Hot-plugging a display while the app was running
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Anything that did not work, docks/adapters used, TV model, etc.
+  - type: input
+    id: version
+    attributes:
+      label: Display Switcher version
+    validations:
+      required: true

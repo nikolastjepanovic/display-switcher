@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Windows platform layer: P/Invoke into the Windows Display Configuration API
+    (QueryDisplayConfig / SetDisplayConfig / DisplayConfigGetDeviceInfo), DXGI adapter
+    enumeration and read-only EDID access. No GPU vendor SDKs are used.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <RootNamespace>DisplaySwitcher.Windows</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DisplaySwitcher.Core\DisplaySwitcher.Core.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DisplaySwitcher.Windows.Tests" />
+  </ItemGroup>
+
+</Project>

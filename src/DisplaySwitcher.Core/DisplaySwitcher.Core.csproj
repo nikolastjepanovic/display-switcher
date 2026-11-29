@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Platform-independent domain logic: models, display identification, profile matching,
+    layout math, EDID parsing. No Windows API calls live here, so everything is unit-testable.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>DisplaySwitcher.Core</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- WithCulture=false: "Strings.en.json" must not be treated as an "en" satellite resource. -->
+    <EmbeddedResource Include="Localization\Strings.*.json" LogicalName="DisplaySwitcher.Core.Localization.%(Filename).json" WithCulture="false" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="DisplaySwitcher.Core.Tests" />
+  </ItemGroup>
+
+</Project>

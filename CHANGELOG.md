@@ -1,0 +1,50 @@
+# Changelog
+
+All notable changes to Display Switcher are documented here.
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-11-29
+
+First public preview.
+
+### Added
+
+- **Automatic hardware detection** on every launch, in the background, and whenever Windows reports a display, monitor or dock change:
+  graphics adapters (name, vendor, PCI IDs, driver version, video memory), every display output each adapter reports (HDMI, DisplayPort, USB-C/Thunderbolt, DVI, internal panels…), the maximum number of simultaneous displays per GPU, and every connected display with resolution, refresh rate, position, native mode, EDID details and HDR state.
+- **Refresh** button and tray command to detect again on demand.
+- **Turn displays on and off logically** while the cable stays connected, so the mouse and windows can no longer move onto a TV that is switched off.
+- Turning a display back on restores its **last resolution, exact refresh timing and position**.
+- **Make main display** for any active display.
+- **Identify**: large number overlay on every display.
+- **Profiles**, ready on first start from the connected hardware: *Two monitors*, *One monitor* and *TV mode* (only the TV on; a TV is recognised by its name or size). Unlimited custom profiles: rename, duplicate, reorder, delete, import/export.
+- **Simple profile editor**: one on/off switch per display, *Make main* and a resolution / refresh rate list for each display. Changes are shown as *unsaved* until you save or discard them. *Current layout* shows how the displays are right now and can be saved as a profile; the profile that matches the current layout is marked *Active*.
+- **Stable display identification** using EDID manufacturer/product/serial, monitor device instance, adapter path and connector, with safe handling of identical monitors and missing serial numbers.
+- **Global keyboard shortcuts** (`Ctrl+Alt+1/2/3` for the default profiles, `Ctrl+Alt+0` emergency "turn everything on") with duplicate detection.
+- **System tray** with profiles, per-display on/off, turn on all, refresh, settings and exit.
+- **Safety**: validate → apply → verify → automatic rollback (verification waits up to 8 s for slow TVs); "Keep these display settings?" confirmation with automatic revert for risky switches (turning a display on and another off, or turning off the main display); last-known-good configuration; refuses to turn off the last display.
+- **Settings**: start with Windows, start minimised, close to tray, light/dark/system theme, confirmation timeout, gap closing, detailed logging, profile backup, open data/log folders.
+- **Command line**: `--profile`, `--enable-all`, `--restore-last-good`, `--minimized`, `--help`.
+- **Diagnostic report** for bug reports and the compatibility matrix.
+- **Keep sound output**: when a TV or monitor with speakers is turned on or off, the previously used playback device is restored automatically (can be turned off).
+- **English and Croatian** user interface with live switching; all text lives in JSON language files, so new languages are easy to add.
+- **Light on memory**: closing the window to the tray frees the user interface, so the app idles at about 10–15 MB of RAM in the tray.
+- **Portable mode that leaves nothing behind**: settings, profiles and logs live in a `data` folder next to the app, and no files are extracted to `%TEMP%`.
+- Portable ZIP (recommended) and installer (per-user or all users) for **x64 and ARM64**, self-contained (no .NET install required).
+- Release pipeline with SHA256 checksums, build-provenance attestations and optional VirusTotal scanning.
+
+### License
+
+- Released under the **PolyForm Noncommercial License 1.0.0**: free for personal and other noncommercial use; commercial use requires permission.
+
+### Known limitations
+
+- Turning a display off is logical only. The HDMI/DisplayPort hot-plug signal is not changed (this is not possible from software on standard hardware).
+- HDR, VRR/G-SYNC/FreeSync and display scaling (DPI) are not changed by profiles. Windows keeps these per display.
+- Changing the default sound device uses `IPolicyConfig`, which is undocumented (but stable since Windows 7).
+- Saved configurations for rollback contain adapter IDs that change after a reboot; after a reboot the emergency fallback (Windows extend) is used instead.
+- Not code-signed yet, so SmartScreen may warn on first launch.
+
+[Unreleased]: https://github.com/nikolastjepanovic/display-switcher/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/nikolastjepanovic/display-switcher/releases/tag/v0.1.0

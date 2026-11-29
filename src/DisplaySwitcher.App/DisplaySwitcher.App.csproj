@@ -1,0 +1,59 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <!-- Only used for the system tray icon (NotifyIcon). -->
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>DisplaySwitcher.App</RootNamespace>
+    <AssemblyName>DisplaySwitcher</AssemblyName>
+    <AssemblyTitle>Display Switcher</AssemblyTitle>
+    <Description>Turn monitors and TVs on and off, switch display profiles and fix the mouse escaping to a TV that is off.</Description>
+    <ApplicationIcon>Assets\app.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Avoid the WinForms global usings clashing with WPF types. -->
+    <ImplicitUsings>disable</ImplicitUsings>
+    <!-- WFO0003: DPI awareness is declared in app.manifest on purpose (this is a WPF app; WinForms is only used for the tray icon). -->
+    <NoWarn>$(NoWarn);WFO0003</NoWarn>
+    <!-- A small tray app: no background GC thread, and let the GC prefer a smaller heap over speed. -->
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <RuntimeHostConfigurationOption Include="System.GC.ConserveMemory" Value="7" />
+  </ItemGroup>
+
+  <!-- Release publishing: self-contained, so users do not need to install .NET. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <DebugType>embedded</DebugType>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Using Include="System" />
+    <Using Include="System.Collections.Generic" />
+    <Using Include="System.IO" />
+    <Using Include="System.Linq" />
+    <Using Include="System.Threading" />
+    <Using Include="System.Threading.Tasks" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="CommunityToolkit.Mvvm" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DisplaySwitcher.Core\DisplaySwitcher.Core.csproj" />
+    <ProjectReference Include="..\DisplaySwitcher.Windows\DisplaySwitcher.Windows.csproj" />
+    <ProjectReference Include="..\DisplaySwitcher.Infrastructure\DisplaySwitcher.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\app.ico" />
+  </ItemGroup>
+
+</Project>

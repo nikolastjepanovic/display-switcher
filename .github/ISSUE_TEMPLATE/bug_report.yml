@@ -1,0 +1,55 @@
+name: Bug report
+description: Something does not work as expected
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting! If your screen is black right now: wait 15 seconds, press **Ctrl+Alt+0**, or **Win+P → Extend**.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+      placeholder: "I turned off my TV on the Dashboard, but…"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. …
+        2. …
+  - type: textarea
+    id: report
+    attributes:
+      label: Diagnostic report
+      description: In the app open **Graphics & ports → Copy diagnostic report** and paste it here.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: Turn on *Settings → Detailed diagnostic logging*, reproduce, then attach the newest file from *Settings → Open log folder*.
+  - type: input
+    id: version
+    attributes:
+      label: Display Switcher version
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: package
+    attributes:
+      label: Package
+      options:
+        - Portable (x64)
+        - Installer (x64)
+        - Portable (ARM64)
+        - Installer (ARM64)
+        - Built from source
+    validations:
+      required: true
