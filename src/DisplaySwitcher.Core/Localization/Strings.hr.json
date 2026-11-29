@@ -261,7 +261,7 @@
   "About.Releases": "Izdanja i nadogradnje",
   "About.Report": "Prijavi problem",
   "About.License": "Licenca",
-  "About.LicenseNote": "Besplatno za osobnu i drugu nekomercijalnu upotrebu (PolyForm Noncommercial License 1.0.0). Za komercijalnu upotrebu javi se autoru.",
+  "About.LicenseNote": "Besplatno za korištenje (MIT licenca).",
   "About.HowHeader": "Kako radi",
   "About.How1": "Display Switcher komunicira samo s Windowsom (Display Configuration API, DXGI i Windows audio API). Ne trebaju mu NVIDIA, AMD ili Intel upravljačke ploče i nikad ne mijenja postavke upravljačkih programa ni EDID podatke.",
   "About.How2": "Gašenje zaslona je logička promjena: Windows ga prestaje koristiti, isto kao „Odspoji ovaj zaslon” u postavkama Windowsa. Kabel i HDMI/DisplayPort signal se fizički ne odspajaju, pa neki TV-i mogu i dalje javljati da je izvor spojen.",

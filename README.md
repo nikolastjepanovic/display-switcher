@@ -6,12 +6,12 @@
 
 **Turn monitors and TVs on and off without unplugging cables, switch display profiles with one click or a keyboard shortcut, and stop your mouse from escaping onto a TV that is switched off.**
 
-Free for personal use · Windows 10 & 11 · NVIDIA, AMD, Intel and more · English & Hrvatski · No admin rights
+Free to use · Windows 10 & 11 · NVIDIA, AMD, Intel and more · English & Hrvatski · No admin rights
 
 [![CI](https://github.com/nikolastjepanovic/display-switcher/actions/workflows/ci.yml/badge.svg)](https://github.com/nikolastjepanovic/display-switcher/actions/workflows/ci.yml)
 [![Latest release](https://img.shields.io/github/v/release/nikolastjepanovic/display-switcher?include_prereleases&label=download)](https://github.com/nikolastjepanovic/display-switcher/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/nikolastjepanovic/display-switcher/total)](https://github.com/nikolastjepanovic/display-switcher/releases)
-[![License: PolyForm Noncommercial](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011-0078D6)
 
 **[Download](#download)** · [Features](#features) · [How it works](#how-it-works) · [Documentation](#documentation) · [FAQ](#faq) · [License](#license)
@@ -150,8 +150,6 @@ Built on Windows-native APIs that every WDDM display driver implements, so it is
 
 **Does it need admin rights?** No.
 
-**Can I use it at work / in a company?** Personal and other noncommercial use is free. For commercial use, please [contact the author](https://github.com/nikolastjepanovic).
-
 More answers in [docs/troubleshooting.md](docs/troubleshooting.md).
 
 ## Documentation
@@ -183,11 +181,7 @@ Bug reports, hardware reports, translations and pull requests are welcome — se
 
 ## License
 
-Display Switcher is **source-available** under the [PolyForm Noncommercial License 1.0.0](LICENSE):
-
-- ✅ free to use, study, modify and share for **personal and other noncommercial** purposes (also schools, charities and public institutions),
-- ✅ you must keep the author notice: *Copyright (c) 2026 Nikola Stjepanovic*,
-- ❌ commercial use requires permission from the author.
+Display Switcher is **free to use** under the [MIT License](LICENSE).
 
 © 2026 [Nikola Stjepanovic](https://github.com/nikolastjepanovic)
 

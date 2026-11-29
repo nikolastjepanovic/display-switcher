@@ -8,7 +8,7 @@
     <Copyright>Copyright (c) 2026 Nikola Stjepanovic</Copyright>
     <RepositoryUrl>https://github.com/nikolastjepanovic/display-switcher</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
-    <PackageLicenseExpression>PolyForm-Noncommercial-1.0.0</PackageLicenseExpression>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
 
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>

@@ -59,4 +59,4 @@ Be respectful and constructive. Harassment or personal attacks are not tolerated
 
 ## License
 
-By contributing you agree that your contributions are licensed under the same [PolyForm Noncommercial License 1.0.0](LICENSE) as the project, and that Nikola Stjepanovic may also license them under other terms (for example a commercial license). This keeps the licensing of the project in one hand.
+By contributing you agree that your contributions are licensed under the project's [MIT License](LICENSE).

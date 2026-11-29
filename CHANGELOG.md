@@ -36,7 +36,7 @@ First public preview.
 
 ### License
 
-- Released under the **PolyForm Noncommercial License 1.0.0**: free for personal and other noncommercial use; commercial use requires permission.
+- Released under the **MIT License**: free to use.
 
 ### Known limitations
 

@@ -261,7 +261,7 @@
   "About.Releases": "Releases & updates",
   "About.Report": "Report a problem",
   "About.License": "License",
-  "About.LicenseNote": "Free for personal and other noncommercial use (PolyForm Noncommercial License 1.0.0). For commercial use, contact the author.",
+  "About.LicenseNote": "Free to use (MIT License).",
   "About.HowHeader": "How it works",
   "About.How1": "Display Switcher only talks to Windows (the Display Configuration API, DXGI and the Windows audio API). It does not need NVIDIA, AMD or Intel control panels, and it never changes driver settings or EDID data.",
   "About.How2": "Turning a display off is a logical change: Windows stops using it, exactly like 'Disconnect this display' in Windows Settings. The cable and HDMI/DisplayPort signal are not physically disconnected, so some TVs may still report that a source is connected.",
