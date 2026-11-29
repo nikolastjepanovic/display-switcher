@@ -30,9 +30,9 @@ jobs:
       # Optional: add a free VirusTotal API key as the VT_API_KEY repository secret to enable scanning.
       VT_API_KEY: ${{ secrets.VT_API_KEY }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
 
@@ -55,7 +55,7 @@ jobs:
         run: ./build/build.ps1 -Version ${{ steps.version.outputs.version }}
 
       - name: Attest build provenance
-        uses: actions/attest-build-provenance@v2
+        uses: actions/attest-build-provenance@v4
         with:
           subject-path: |
             artifacts/release/*.exe
@@ -97,7 +97,7 @@ jobs:
           "@ | Set-Content -Encoding utf8 release-notes.md
 
       - name: Publish GitHub release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ steps.version.outputs.version }}
           name: Display Switcher ${{ steps.version.outputs.version }}
@@ -111,7 +111,7 @@ jobs:
 
       - name: VirusTotal scan
         if: env.VT_API_KEY != ''
-        uses: crazy-max/ghaction-virustotal@v4
+        uses: crazy-max/ghaction-virustotal@v5
         with:
           vt_api_key: ${{ secrets.VT_API_KEY }}
           github_token: ${{ github.token }}
