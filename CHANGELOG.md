@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-03
+
 ### Fixed
 
 - Switching from one monitor to another one (for example from the left monitor alone to the main monitor alone) could fail with "The display driver reported a general failure" and leave the old monitor on.
@@ -64,6 +66,7 @@ First public preview.
 - Saved configurations for rollback contain adapter IDs that change after a reboot; after a reboot the emergency fallback (Windows extend) is used instead.
 - Not code-signed yet, so SmartScreen may warn on first launch.
 
-[Unreleased]: https://github.com/nikolastjepanovic/display-switcher/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/nikolastjepanovic/display-switcher/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/nikolastjepanovic/display-switcher/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/nikolastjepanovic/display-switcher/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/nikolastjepanovic/display-switcher/releases/tag/v0.1.0
