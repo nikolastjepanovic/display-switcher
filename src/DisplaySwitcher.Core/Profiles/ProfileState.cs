@@ -35,8 +35,10 @@ public static class ProfileState
     /// True when applying the profile would not change which displays are on, which one is the
     /// main display, or (when the profile asks for one) the resolution and refresh rate.
     /// Positions are not compared: Windows may shift a layout by a few pixels.
+    /// With <paramref name="compareModes"/> false only which displays are on and which one is
+    /// the main display are compared.
     /// </summary>
-    public static bool MatchesCurrent(DisplayProfile profile, DisplayInventory inventory)
+    public static bool MatchesCurrent(DisplayProfile profile, DisplayInventory inventory, bool compareModes = true)
     {
         if (profile.EnableAllConnected)
         {
@@ -75,7 +77,7 @@ public static class ProfileState
                 return false;
             }
 
-            if (wanted.Enabled && !SameResolution(wanted.Mode, live.CurrentMode))
+            if (compareModes && wanted.Enabled && !SameResolution(wanted.Mode, live.CurrentMode))
             {
                 return false;
             }

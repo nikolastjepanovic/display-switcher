@@ -6,7 +6,7 @@
 ; "install for all users" in the first page, which then asks for elevation.
 
 #ifndef AppVersion
-  #define AppVersion "0.1.0"
+  #define AppVersion "0.1.1"
 #endif
 #ifndef Arch
   #define Arch "x64"

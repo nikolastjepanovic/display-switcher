@@ -5,6 +5,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-02
+
+### Added
+
+- **Keep the profile when a display is unplugged or switched off** (Settings, on by default). When a monitor is turned off with its power button or its cable is unplugged, Windows applies its own saved layout for the remaining displays and can turn the main display off. The last applied profile is now put back automatically, as long as every display it turns on is still connected. Layout changes made in Windows Settings are respected.
+
+### Fixed
+
+- Switching from TV mode to a monitor profile could leave the monitors at 60 Hz instead of the refresh rate saved in the profile.
+- A display that is already running in the requested resolution and refresh rate is no longer reset when a profile is applied, so it does not go black for a moment.
+- A profile that turns a display off can be applied while that display is unplugged or switched off, without asking about the missing display.
+
 ## [0.1.0] - 2026-11-29
 
 First public preview.
@@ -46,5 +58,6 @@ First public preview.
 - Saved configurations for rollback contain adapter IDs that change after a reboot; after a reboot the emergency fallback (Windows extend) is used instead.
 - Not code-signed yet, so SmartScreen may warn on first launch.
 
-[Unreleased]: https://github.com/nikolastjepanovic/display-switcher/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/nikolastjepanovic/display-switcher/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/nikolastjepanovic/display-switcher/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/nikolastjepanovic/display-switcher/releases/tag/v0.1.0
