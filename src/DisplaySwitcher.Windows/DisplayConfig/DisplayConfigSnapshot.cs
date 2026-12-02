@@ -21,12 +21,22 @@ internal sealed class DisplayConfigSnapshot
     public static DisplayConfigSnapshot Query(QueryDisplayConfigFlags flags)
     {
         // The configuration can change between the size query and the data query,
-        // so retry while Windows reports the buffers are too small.
+        // so retry while Windows reports the buffers are too small. While a display is being
+        // switched (by this app, Windows Settings or the driver), Windows can also answer
+        // "not supported" or "general failure" for a moment: wait briefly and read again.
+        int busyRetries = 0;
         for (int attempt = 0; attempt < 5; attempt++)
         {
             int err = GetDisplayConfigBufferSizes(flags, out uint pathCount, out uint modeCount);
             if (err != ERROR_SUCCESS)
             {
+                if (IsBusy(err) && busyRetries++ < BusyRetries)
+                {
+                    Thread.Sleep(200 * busyRetries);
+                    attempt--;
+                    continue;
+                }
+
                 throw new DisplayConfigException("GetDisplayConfigBufferSizes", err);
             }
 
@@ -40,6 +50,13 @@ internal sealed class DisplayConfigSnapshot
 
             if (err != ERROR_SUCCESS)
             {
+                if (IsBusy(err) && busyRetries++ < BusyRetries)
+                {
+                    Thread.Sleep(200 * busyRetries);
+                    attempt--;
+                    continue;
+                }
+
                 throw new DisplayConfigException("QueryDisplayConfig", err);
             }
 
@@ -50,6 +67,10 @@ internal sealed class DisplayConfigSnapshot
 
         throw new DisplayConfigException("QueryDisplayConfig", ERROR_INSUFFICIENT_BUFFER);
     }
+
+    private const int BusyRetries = 5;
+
+    private static bool IsBusy(int err) => err is 31 /* ERROR_GEN_FAILURE */ or 50 /* ERROR_NOT_SUPPORTED */;
 
     public static DisplayConfigSnapshot QueryActive() => Query(QueryDisplayConfigFlags.OnlyActivePaths);
 

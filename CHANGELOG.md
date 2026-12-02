@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- The emergency hotkey (`Ctrl+Alt+0`) did not work: Windows refused the request. It now turns on every connected display, including one that Windows' own *Extend* leaves off, at its highest refresh rate.
+- The profile editor offered only 60 Hz for a display that is off (for example a TV that supports 120 Hz). The refresh rates announced by the display itself are now offered as well.
+- Changes made in Windows Settings at the same moment as a switch no longer cause "Display detection failed" errors or a failed restore: Display Switcher waits a moment and tries again.
+
 ## [0.1.2] - 2026-12-03
 
 ### Fixed
