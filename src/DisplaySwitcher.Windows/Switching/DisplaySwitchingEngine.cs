@@ -218,6 +218,7 @@ public sealed class DisplaySwitchingEngine : IDisplaySwitcher
         }
 
         int lastError = ERROR_SUCCESS;
+        bool applyFailed = false;
         foreach (var strategy in new[] { ModeStrategy.Saved, ModeStrategy.Preferred, ModeStrategy.WindowsChooses })
         {
             var warnings = new List<string>();
@@ -236,12 +237,26 @@ public sealed class DisplaySwitchingEngine : IDisplaySwitcher
                 continue;
             }
 
-            err = SetDisplayConfig((uint)paths.Length, paths, (uint)modes.Length, modes, ApplyFlags);
-            _log($"Apply [{strategy}] '{description}' -> {err}");
+            // The driver can refuse a configuration it has just validated while the previous
+            // change is still settling (ERROR_GEN_FAILURE right after a display was switched
+            // on or off). Give it a moment and try again before falling back.
+            for (int attempt = 1; ; attempt++)
+            {
+                err = SetDisplayConfig((uint)paths.Length, paths, (uint)modes.Length, modes, ApplyFlags);
+                _log($"Apply [{strategy}] '{description}'{(attempt > 1 ? $" (attempt {attempt})" : "")} -> {err}");
+                if (err == ERROR_SUCCESS || attempt == ApplyAttempts)
+                {
+                    break;
+                }
+
+                Thread.Sleep(TimeSpan.FromMilliseconds(700 * attempt));
+            }
+
             if (err != ERROR_SUCCESS)
             {
-                var restore = Restore(backup);
-                return SwitchResult.Fail(Loc.F("Engine.Rejected", DescribeError(err)), err, rolledBack: restore.Success, backup: backup);
+                lastError = err;
+                applyFailed = true;
+                continue;
             }
 
             string? mismatch = Verify(expected, primaryKey);
@@ -266,6 +281,12 @@ public sealed class DisplaySwitchingEngine : IDisplaySwitcher
             }
 
             return SwitchResult.Ok(description, backup, warnings);
+        }
+
+        if (applyFailed)
+        {
+            var restore = Restore(backup);
+            return SwitchResult.Fail(Loc.F("Engine.Rejected", DescribeError(lastError)), lastError, rolledBack: restore.Success, backup: backup);
         }
 
         return SwitchResult.Fail(Loc.F("Engine.NotAccepted", DescribeError(lastError)), lastError);
@@ -357,7 +378,7 @@ public sealed class DisplaySwitchingEngine : IDisplaySwitcher
                 continue;
             }
 
-            var added = CreatePathForTarget(all, plan, request, strategy);
+            var added = CreatePathForTarget(all, active, plan, request, strategy);
             if (added is null)
             {
                 error = Loc.F("Engine.NoFreeOutput", request.Display.FriendlyName);
@@ -419,20 +440,35 @@ public sealed class DisplaySwitchingEngine : IDisplaySwitcher
         planned.Source = s;
     }
 
-    private static PlannedPath? CreatePathForTarget(DisplayConfigSnapshot all, List<PlannedPath> plan, DisplayRequest request, ModeStrategy strategy)
+    private static PlannedPath? CreatePathForTarget(DisplayConfigSnapshot all, DisplayConfigSnapshot active, List<PlannedPath> plan, DisplayRequest request, ModeStrategy strategy)
     {
         var (luid, targetId) = KeyOf(request.Display);
         var usedSources = plan.Where(p => p.Path.sourceInfo.adapterId.Value == luid).Select(p => p.Path.sourceInfo.id).ToHashSet();
 
+        // Prefer a source that no display uses right now. Handing the newly enabled display the
+        // source of a display that is turned off in the same change passes validation, but some
+        // drivers then fail the apply with ERROR_GEN_FAILURE (seen with NVIDIA when switching
+        // from one monitor to another one).
+        var sourcesInUse = active.Paths.Where(p => p.sourceInfo.adapterId.Value == luid).Select(p => p.sourceInfo.id).ToHashSet();
         DISPLAYCONFIG_PATH_INFO? candidate = null;
+        DISPLAYCONFIG_PATH_INFO? reused = null;
         foreach (var p in all.Paths)
         {
-            if (p.targetInfo.adapterId.Value == luid && p.targetInfo.id == targetId && !usedSources.Contains(p.sourceInfo.id))
+            if (p.targetInfo.adapterId.Value != luid || p.targetInfo.id != targetId || usedSources.Contains(p.sourceInfo.id))
+            {
+                continue;
+            }
+
+            if (!sourcesInUse.Contains(p.sourceInfo.id))
             {
                 candidate = p;
                 break;
             }
+
+            reused ??= p;
         }
+
+        candidate ??= reused;
 
         if (candidate is not { } path)
         {
@@ -593,6 +629,8 @@ public sealed class DisplaySwitchingEngine : IDisplaySwitcher
     }
 
     /// <summary>How long to wait for the driver to report the new configuration.</summary>
+    private const int ApplyAttempts = 2;
+
     private static readonly TimeSpan VerifyTimeout = TimeSpan.FromSeconds(8);
 
     private static string? Verify(Dictionary<(ulong, uint), bool> expected, (ulong, uint)? primaryKey)

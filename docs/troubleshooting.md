@@ -4,7 +4,7 @@
 
 Don't worry — Display Switcher has several safety nets:
 
-1. **Wait 15 seconds.** Risky switches (one display on, another off) are reverted automatically unless you click *Keep changes*.
+1. **Wait 15 seconds** (30 seconds when a display was turned on). Risky switches (one display on, another off) are reverted automatically unless you click *Keep changes*.
 2. Press **`Ctrl+Alt+0`** — turns every connected display on using Windows' own *Extend* mode.
 3. Press **`Win+P`** and choose *Extend* (built into Windows, works without the app).
 4. Run `DisplaySwitcher.exe --restore-last-good` or `--enable-all` from another device's remote session, or from *Win+R*.
