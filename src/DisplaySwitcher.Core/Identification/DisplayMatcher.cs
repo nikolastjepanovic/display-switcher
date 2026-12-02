@@ -22,6 +22,9 @@ public static class DisplayMatcher
     /// <summary>Minimum score that counts as a match.</summary>
     public const int Threshold = 40;
 
+    /// <summary>Score of a match made only because the display is on the same port (see <see cref="MatchAll"/>).</summary>
+    public const int SamePortScore = 1;
+
     public static int Score(DisplayIdentity saved, DisplayIdentity live)
     {
         int score = 0;
@@ -113,6 +116,31 @@ public static class DisplayMatcher
 
             usedDisplays.Add(options[0].Display.Key);
             results[group.Key] = new DisplayMatch(MatchOutcome.Matched, options[0].Display, options[0].Score);
+        }
+
+        // Same port, different EDID: some TVs (and AV receivers or switches in front of them)
+        // report a generic EDID while they start up or after an input change, for example
+        // "RTK TV" instead of the TV's own name. A saved display that is not found is matched
+        // with the one display now connected to exactly the same port of the same graphics card.
+        for (int i = 0; i < results.Length; i++)
+        {
+            if (results[i] is not null || saved[i].AdapterDevicePath is null)
+            {
+                continue;
+            }
+
+            var samePort = live.Where(d => !usedDisplays.Contains(d.Key)
+                    && d.IsConnected
+                    && string.Equals(d.Identity.AdapterDevicePath, saved[i].AdapterDevicePath, StringComparison.OrdinalIgnoreCase)
+                    && d.Identity.TargetId == saved[i].TargetId
+                    && d.Identity.Connection == saved[i].Connection)
+                .ToList();
+            bool savedStillThere = live.Any(d => Score(saved[i], d.Identity) >= Threshold);
+            if (samePort.Count == 1 && !savedStillThere)
+            {
+                usedDisplays.Add(samePort[0].Key);
+                results[i] = new DisplayMatch(MatchOutcome.Matched, samePort[0], SamePortScore);
+            }
         }
 
         for (int i = 0; i < results.Length; i++)

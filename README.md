@@ -142,7 +142,7 @@ Built on Windows-native APIs that every WDDM display driver implements, so it is
 
 ## FAQ
 
-**My screen went black after switching!** Wait 15 seconds — risky changes revert automatically. Or press `Ctrl+Alt+0` (turns every display on), or `Win+P` → *Extend*.
+**My screen went black after switching!** Wait 15 seconds (30 seconds when a display was turned on) — risky changes revert automatically. Or press `Ctrl+Alt+0` (turns every display on), or `Win+P` → *Extend*.
 
 **Will my 144 Hz / 240 Hz monitor drop to 60 Hz?** No. The exact timing of each display is remembered and restored. If Windows rejects the saved mode, the app tells you instead of silently downgrading.
 

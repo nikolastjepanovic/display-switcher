@@ -145,6 +145,35 @@ public class DisplayMatcherTests
         Assert.Equal(MatchOutcome.Matched, matches[0].Outcome);
         Assert.NotSame(matches[0].Display, matches[1].Display);
     }
+
+    [Fact]
+    public void Tv_with_a_generic_edid_on_the_same_port_is_still_found()
+    {
+        // The TV sometimes reports itself as "RTK TV" (generic EDID) on the same HDMI port.
+        var inv = TestData.DualMonitorPlusTv();
+        var saved = TestData.Identity("GSM", 0x84C5, instance: "5&1&0&UID999", target: 258, connection: ConnectionType.Hdmi);
+        var match = DisplayMatcher.MatchAll([saved], inv.Displays).Single();
+        Assert.Equal(MatchOutcome.Matched, match.Outcome);
+        Assert.Equal("Samsung TV", match.Display!.FriendlyName);
+    }
+
+    [Fact]
+    public void Same_port_fallback_does_not_take_a_display_the_profile_already_uses()
+    {
+        var inv = TestData.DualMonitorPlusTv();
+        var other = TestData.Identity("GSM", 0x84C5, instance: "5&1&0&UID999", target: 258, connection: ConnectionType.Hdmi);
+        var matches = DisplayMatcher.MatchAll([inv.Displays[2].Identity, other], inv.Displays);
+        Assert.Same(inv.Displays[2], matches[0].Display);
+        Assert.Equal(MatchOutcome.Missing, matches[1].Outcome);
+    }
+
+    [Fact]
+    public void Same_port_fallback_needs_the_same_port()
+    {
+        var inv = TestData.DualMonitorPlusTv();
+        var saved = TestData.Identity("GSM", 0x84C5, instance: "5&1&0&UID999", target: 300, connection: ConnectionType.Hdmi);
+        Assert.Equal(MatchOutcome.Missing, DisplayMatcher.MatchAll([saved], inv.Displays).Single().Outcome);
+    }
 }
 
 public class VendorNamesTests

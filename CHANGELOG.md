@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Fixed
+
+- Switching from one monitor to another one (for example from the left monitor alone to the main monitor alone) could fail with "The display driver reported a general failure" and leave the old monitor on.
+- A profile now also finds a TV that reports a generic name such as "RTK TV" instead of its own (some TVs do this while starting up or after an input change), as long as it is connected to the same port.
+- When a display that was off is turned on, the confirmation countdown is at least 30 seconds, so a TV that is slow to show a picture is not switched back before you can click *Keep changes*.
+
 ## [0.1.1] - 2026-12-02
 
 ### Added

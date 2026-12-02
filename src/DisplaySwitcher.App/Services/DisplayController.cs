@@ -46,6 +46,7 @@ public sealed class DisplayController : IDisposable
     private DateTime _lastHotplugUtc = DateTime.MinValue;
 
     /// <summary>Windows needs a moment to finish its own switch after a display appears or disappears.</summary>
+    private const int MinConfirmSecondsAfterTurningOn = 30;
     private static readonly TimeSpan HotplugSettleDelay = TimeSpan.FromSeconds(1.5);
 
     /// <summary>A layout change this soon after a display appeared or disappeared was made by Windows because of it.</summary>
@@ -381,7 +382,12 @@ public sealed class DisplayController : IDisposable
 
             if (result.Success && result.Changed && risky && Settings.ConfirmRiskyChanges && ConfirmChange is not null && result.Backup is not null)
             {
-                bool keep = await ConfirmChange(result.Message, Settings.ClampedConfirmTimeout);
+                // A display that was off (a TV above all) can take several seconds before it
+                // shows a picture; the countdown must not run out before the user can see it.
+                var after = await Task.Run(_detector.Detect);
+                bool turnedOn = after.Displays.Any(d => d.IsActive && inventory.Find(d.Key) is { IsActive: false } or null);
+                int timeout = turnedOn ? Math.Max(Settings.ClampedConfirmTimeout, MinConfirmSecondsAfterTurningOn) : Settings.ClampedConfirmTimeout;
+                bool keep = await ConfirmChange(result.Message, timeout);
                 if (!keep)
                 {
                     var restore = await Task.Run(() => _switcher.Restore(result.Backup));
