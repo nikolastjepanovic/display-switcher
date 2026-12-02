@@ -1,7 +1,7 @@
 <Project>
   <PropertyGroup>
     <!-- Single source of truth for the version. The release workflow overrides it from the git tag. -->
-    <Version>0.1.1</Version>
+    <Version>0.1.2</Version>
     <Authors>Nikola Stjepanovic</Authors>
     <Company>Nikola Stjepanovic</Company>
     <Product>Display Switcher</Product>
