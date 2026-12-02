@@ -39,6 +39,12 @@ public sealed record AppSettings
     /// <summary>Close horizontal gaps when a display in the middle of a row is turned off.</summary>
     public bool CloseGapsOnDisable { get; init; } = true;
 
+    /// <summary>
+    /// Put the last applied profile back when Windows changes the layout because a display was
+    /// unplugged or turned off with its power button (Windows then applies its own saved layout).
+    /// </summary>
+    public bool KeepProfileOnDisplayChange { get; init; } = true;
+
     public bool VerboseLogging { get; init; }
 
     public string? LastAppliedProfileId { get; init; }

@@ -182,7 +182,7 @@ public partial class App : Application
     {
         if (_controller is { IsBusy: false } && !_exiting)
         {
-            await _controller.RefreshAsync();
+            await _controller.OnDisplaysChangedAsync();
         }
     }
 

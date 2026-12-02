@@ -194,6 +194,21 @@ public class ProfileTests
     }
 
     [Fact]
+    public void Unplugged_display_that_should_be_off_is_not_missing()
+    {
+        // "One monitor" while the left monitor is switched off with its power button
+        // (Windows reports it as unplugged): the profile can still be applied.
+        var all = TestData.DualMonitorPlusTv(tvActive: false);
+        var oneMonitor = ProfileFactory.CreateDefaults(all, NoMemory)[1];
+        var withoutRight = all with { Displays = [all.Displays[0], all.Displays[2]] };
+
+        var resolved = ProfileResolver.Resolve(oneMonitor, withoutRight, NoMemory);
+        Assert.True(resolved.IsComplete);
+        Assert.Equal(2, resolved.Requests.Count);
+        Assert.True(resolved.LeavesADisplayOn(withoutRight));
+    }
+
+    [Fact]
     public void Profile_that_turns_everything_off_is_detected()
     {
         var inv = TestData.DualMonitorPlusTv();

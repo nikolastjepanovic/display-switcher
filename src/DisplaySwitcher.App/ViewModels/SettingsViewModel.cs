@@ -37,6 +37,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty] private bool _hotkeysEnabled;
     [ObservableProperty] private bool _confirmRiskyChanges;
     [ObservableProperty] private bool _closeGapsOnDisable;
+    [ObservableProperty] private bool _keepProfileOnDisplayChange;
     [ObservableProperty] private bool _verboseLogging;
     [ObservableProperty] private int _confirmTimeoutSeconds;
     [ObservableProperty] private AppTheme _theme;
@@ -71,6 +72,7 @@ public sealed partial class SettingsViewModel : ObservableObject
         HotkeysEnabled = s.HotkeysEnabled;
         ConfirmRiskyChanges = s.ConfirmRiskyChanges;
         CloseGapsOnDisable = s.CloseGapsOnDisable;
+        KeepProfileOnDisplayChange = s.KeepProfileOnDisplayChange;
         VerboseLogging = s.VerboseLogging;
         ConfirmTimeoutSeconds = s.ClampedConfirmTimeout;
         Theme = s.Theme;
@@ -111,6 +113,7 @@ public sealed partial class SettingsViewModel : ObservableObject
             HotkeysEnabled = HotkeysEnabled,
             ConfirmRiskyChanges = ConfirmRiskyChanges,
             CloseGapsOnDisable = CloseGapsOnDisable,
+            KeepProfileOnDisplayChange = KeepProfileOnDisplayChange,
             VerboseLogging = VerboseLogging,
             ConfirmTimeoutSeconds = Math.Clamp(ConfirmTimeoutSeconds, 5, 120),
             Theme = theme,

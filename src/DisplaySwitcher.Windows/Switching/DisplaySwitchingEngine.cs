@@ -128,7 +128,71 @@ public sealed class DisplaySwitchingEngine : IDisplaySwitcher
 
     // ------------------------------------------------------------------------------------
 
-    private SwitchResult Run(IReadOnlyList<DisplayRequest> requests, (ulong, uint)? primaryKey, string description, bool closeGaps)
+    /// <summary>
+    /// Windows rejects a display that is turned on with only a resolution and refresh rate
+    /// (no exact signal timing, as picked in the profile editor), so the whole change falls back
+    /// to every display's preferred mode, often 60 Hz. Once the displays are on, the requested
+    /// modes are accepted: set them in a second step. Returns true when every requested mode is
+    /// now in use.
+    /// </summary>
+    private bool FinishRequestedModes(IReadOnlyList<DisplayRequest> requests, (ulong, uint)? primaryKey, string description)
+    {
+        var pending = requests
+            .Where(r => r.Enabled && r.Mode is { Width: > 0, Height: > 0 } && !IsModeInUse(KeyOf(r.Display), r.Mode))
+            .ToList();
+        if (pending.Count == 0)
+        {
+            return false;
+        }
+
+        // Right after a display is plugged in or out the driver can still be busy and refuse the
+        // mode for a moment, so try a few times.
+        for (int attempt = 1; attempt <= 3; attempt++)
+        {
+            if (attempt > 1)
+            {
+                Thread.Sleep(TimeSpan.FromSeconds(attempt - 1));
+            }
+
+            var second = Run(pending, primaryKey, description, closeGaps: false, fixModes: false);
+            bool done = second.Success && pending.All(r => IsModeInUse(KeyOf(r.Display), r.Mode!));
+            _log($"Second step for the requested resolution/refresh rate (attempt {attempt}) -> {(done ? "OK" : second.Success ? "mode not accepted" : second.Message)}");
+            if (done)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>True when the display is on with this resolution and (when one is asked for) refresh rate, ±1 Hz.</summary>
+    private static bool IsModeInUse((ulong, uint) key, SavedDisplayMode mode)
+    {
+        try
+        {
+            var now = DisplayConfigSnapshot.QueryActive();
+            foreach (var p in now.Paths)
+            {
+                if ((p.targetInfo.adapterId.Value, p.targetInfo.id) != key || now.SourceModeOf(p) is not { } src)
+                {
+                    continue;
+                }
+
+                var rate = p.targetInfo.refreshRate;
+                double hz = rate.Denominator == 0 ? 0 : (double)rate.Numerator / rate.Denominator;
+                return src.sourceMode.width == mode.Width && src.sourceMode.height == mode.Height
+                    && (mode.RefreshRateHz <= 0 || Math.Abs(hz - mode.RefreshRateHz) < 1.0);
+            }
+        }
+        catch (DisplayConfigException)
+        {
+        }
+
+        return false;
+    }
+
+    private SwitchResult Run(IReadOnlyList<DisplayRequest> requests, (ulong, uint)? primaryKey, string description, bool closeGaps, bool fixModes = true)
     {
         DisplayConfigSnapshot active, all;
         try
@@ -189,6 +253,11 @@ public sealed class DisplaySwitchingEngine : IDisplaySwitcher
                     Loc.F("Engine.VerifyFailed", mismatch) + " " + Loc.T(restore.Success ? "Engine.VerifyRestored" : "Engine.VerifyRestoreFailed"),
                     rolledBack: restore.Success,
                     backup: backup);
+            }
+
+            if (strategy != ModeStrategy.Saved && fixModes && FinishRequestedModes(requests, primaryKey, description))
+            {
+                return SwitchResult.Ok(description, backup);
             }
 
             if (strategy != ModeStrategy.Saved && warnings.Count == 0 && plan.Any(p => p.HadSavedMode))
@@ -318,7 +387,14 @@ public sealed class DisplaySwitchingEngine : IDisplaySwitcher
         var s = src;
         s.sourceMode.position = new POINTL { x = mode.PositionX, y = mode.PositionY };
 
-        if (strategy == ModeStrategy.Saved && mode.Width > 0 && mode.Height > 0)
+        // Already running in the requested resolution and refresh rate: keep the signal exactly as
+        // it is (only the position may change), so the display does not go black for a moment.
+        var current = planned.Path.targetInfo.refreshRate;
+        double currentHz = current.Denominator == 0 ? 0 : (double)current.Numerator / current.Denominator;
+        bool sameSignal = src.sourceMode.width == mode.Width && src.sourceMode.height == mode.Height
+            && (mode.RefreshRateHz <= 0 || Math.Abs(currentHz - mode.RefreshRateHz) < 0.5);
+
+        if (strategy == ModeStrategy.Saved && mode.Width > 0 && mode.Height > 0 && !sameSignal)
         {
             s.sourceMode.width = (uint)mode.Width;
             s.sourceMode.height = (uint)mode.Height;

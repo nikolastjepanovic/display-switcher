@@ -31,6 +31,29 @@ public sealed class DisplayController : IDisposable
     /// <summary>True on first start: default profiles are created after the first detection.</summary>
     private bool _needsDefaultProfiles;
 
+    /// <summary>
+    /// The profile whose layout is on screen because this app applied it, and which is put back
+    /// when Windows changes the layout after a display is plugged in or out. Null when the layout
+    /// was changed some other way (a single display toggled, an unsaved layout, Windows Settings).
+    /// </summary>
+    private string? _keptProfileId;
+    private bool _keptProfileInitialized;
+    private bool _keepingProfile;
+    private DateTime _lastKeepAttemptUtc = DateTime.MinValue;
+
+    /// <summary>Connected displays at the last detection, and when that set last changed.</summary>
+    private HashSet<string>? _connectedKeys;
+    private DateTime _lastHotplugUtc = DateTime.MinValue;
+
+    /// <summary>Windows needs a moment to finish its own switch after a display appears or disappears.</summary>
+    private static readonly TimeSpan HotplugSettleDelay = TimeSpan.FromSeconds(1.5);
+
+    /// <summary>A layout change this soon after a display appeared or disappeared was made by Windows because of it.</summary>
+    private static readonly TimeSpan HotplugWindow = TimeSpan.FromSeconds(20);
+
+    /// <summary>Never put a profile back more often than this, so two layouts can never fight in a loop.</summary>
+    private static readonly TimeSpan MinKeepInterval = TimeSpan.FromSeconds(10);
+
     public DisplayController(
         IDisplayDetector detector,
         IDisplaySwitcher switcher,
@@ -84,9 +107,9 @@ public sealed class DisplayController : IDisposable
         try
         {
             var inventory = await Task.Run(_detector.Detect);
-            Inventory = inventory;
-            _memory.Update(inventory);
+            SetInventory(inventory);
             CreateDefaultProfilesIfNeeded();
+            InitializeKeptProfile();
             _log.Debug($"Detected {inventory.Gpus.Count} GPU(s), {inventory.Displays.Count} display(s), {inventory.ActiveCount} active.");
             foreach (var w in inventory.Warnings)
             {
@@ -99,6 +122,130 @@ public sealed class DisplayController : IDisposable
         }
 
         InventoryChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// On start, keep the last applied profile only if it is what is on screen right now.
+    /// </summary>
+    private void InitializeKeptProfile()
+    {
+        if (_keptProfileInitialized || Inventory.Displays.Count == 0)
+        {
+            return;
+        }
+
+        _keptProfileInitialized = true;
+        var last = _profiles.FirstOrDefault(p => p.Id == Settings.LastAppliedProfileId);
+        _keptProfileId = last is not null && ProfileState.MatchesCurrent(last, Inventory, compareModes: false) ? last.Id : null;
+        if (last is not null)
+        {
+            _log.Info(_keptProfileId is null
+                ? $"Last applied profile {last.Name} is not on screen; no profile is kept."
+                : $"Profile {last.Name} is on screen and is kept when displays are plugged in or out.");
+        }
+    }
+
+    private void SetInventory(DisplayInventory inventory)
+    {
+        Inventory = inventory;
+        _memory.Update(inventory);
+
+        var connected = inventory.Displays.Where(d => d.IsConnected).Select(d => d.Key).ToHashSet();
+        if (_connectedKeys is not null && !_connectedKeys.SetEquals(connected))
+        {
+            _lastHotplugUtc = DateTime.UtcNow;
+            _log.Info($"Display connected/disconnected: {_connectedKeys.Count} -> {connected.Count} connected.");
+        }
+
+        _connectedKeys = connected;
+    }
+
+    /// <summary>
+    /// Handles a (debounced) display change that this app did not make.
+    /// <para>
+    /// When a display is unplugged or plugged in (most monitors also report "unplugged" when they
+    /// are turned off with their power button), Windows applies the layout it last saved for the
+    /// new set of displays. That can turn the main display off or turn other displays back on.
+    /// When that happens, the profile the user applied is put back, as long as every display it
+    /// wants on is still connected.
+    /// </para>
+    /// A layout change without a display appearing or disappearing shortly before was made by the
+    /// user some other way (for example in Windows Settings), and that choice is respected.
+    /// </summary>
+    public async Task OnDisplaysChangedAsync()
+    {
+        await RefreshAsync();
+        if (IsBusy || _keepingProfile)
+        {
+            return;
+        }
+
+        var profile = _profiles.FirstOrDefault(p => p.Id == _keptProfileId);
+        if (profile is null || ProfileState.MatchesCurrent(profile, Inventory))
+        {
+            return;
+        }
+
+        if (DateTime.UtcNow - _lastHotplugUtc > HotplugWindow)
+        {
+            // Changed some other way. A different resolution or refresh rate (for example set in
+            // Windows Settings) is simply left alone; different displays on means the user chose
+            // another layout, so the profile is no longer kept.
+            if (!ProfileState.MatchesCurrent(profile, Inventory, compareModes: false))
+            {
+                _log.Info($"Layout changed outside the app; profile {profile.Name} is no longer kept.");
+                _keptProfileId = null;
+            }
+
+            return;
+        }
+
+        if (!Settings.KeepProfileOnDisplayChange)
+        {
+            return;
+        }
+
+        _keepingProfile = true;
+        try
+        {
+            // Windows may still be switching: wait for it to finish, then look again.
+            await Task.Delay(HotplugSettleDelay);
+            await RefreshAsync();
+            if (IsBusy || _keptProfileId != profile.Id || ProfileState.MatchesCurrent(profile, Inventory))
+            {
+                return;
+            }
+
+            var resolved = ProfileResolver.Resolve(profile, Inventory, _memory.Get);
+            bool wantedAreThere = resolved.IsComplete && resolved.Requests.All(r => !r.Enabled || r.Display.IsConnected || r.Display.IsActive);
+            if (!wantedAreThere || !resolved.LeavesADisplayOn(Inventory))
+            {
+                // A display the profile turns on is gone; the layout Windows chose is the best there is.
+                _log.Info($"Profile {profile.Name} was not put back: a display it turns on is not connected.");
+                return;
+            }
+
+            if (DateTime.UtcNow - _lastKeepAttemptUtc < MinKeepInterval)
+            {
+                _log.Warn($"Profile {profile.Name} was not put back again so soon; the layout keeps changing.");
+                return;
+            }
+
+            _lastKeepAttemptUtc = DateTime.UtcNow;
+            var result = await RunSwitchAsync($"Keep profile {profile.Name}", _ => _switcher.Apply(resolved.Requests, Loc.F("Ctl.ProfileKept", profile.Name)), risky: false, refreshFirst: false);
+            if (result.Success)
+            {
+                _keptProfileId = profile.Id;
+                foreach (var w in result.Warnings)
+                {
+                    _log.Info($"Profile {profile.Name} put back with a note: {w}");
+                }
+            }
+        }
+        finally
+        {
+            _keepingProfile = false;
+        }
     }
 
     // ---------------------------------------------------------------- switching
@@ -186,6 +333,7 @@ public sealed class DisplayController : IDisposable
         var result = await RunSwitchAsync($"Apply profile {profile.Name}", _ => _switcher.Apply(resolved.Requests, Loc.F("Ctl.ProfileApplied", profile.Name)), risky, refreshFirst: false);
         if (result.Success && _profiles.Any(p => p.Id == profile.Id))
         {
+            _keptProfileId = profile.Id;
             UpdateSettings(Settings with { LastAppliedProfileId = profile.Id });
         }
 
@@ -223,8 +371,7 @@ public sealed class DisplayController : IDisposable
         {
             if (refreshFirst)
             {
-                Inventory = await Task.Run(_detector.Detect);
-                _memory.Update(Inventory);
+                SetInventory(await Task.Run(_detector.Detect));
             }
 
             var inventory = Inventory;
@@ -247,6 +394,9 @@ public sealed class DisplayController : IDisposable
 
             if (result.Success && result.Changed)
             {
+                // Any other change (one display toggled, an unsaved layout, all on…) replaces
+                // the profile's layout; a profile apply sets it again right after this.
+                _keptProfileId = null;
                 await Task.Run(() => _lastKnownGood.Save(_switcher.CaptureBackup("Last known good")));
             }
 

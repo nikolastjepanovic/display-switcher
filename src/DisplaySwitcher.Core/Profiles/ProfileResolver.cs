@@ -67,7 +67,13 @@ public static class ProfileResolver
                     ambiguous.Add(wanted);
                     break;
                 default:
-                    missing.Add(wanted);
+                    // A display the profile wants off that is not connected (unplugged, or
+                    // turned off with its power button) is already where the profile wants it.
+                    if (wanted.Enabled)
+                    {
+                        missing.Add(wanted);
+                    }
+
                     break;
             }
         }
