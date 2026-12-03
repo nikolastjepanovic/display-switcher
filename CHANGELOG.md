@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-03
+
+### Fixed
+
+- The emergency hotkey (`Ctrl+Alt+0`) did not work: Windows refused the request. It now turns on every connected display, including one that Windows' own *Extend* leaves off, at its highest refresh rate.
+- The profile editor offered only 60 Hz for a display that is off (for example a TV that supports 120 Hz). The refresh rates announced by the display itself are now offered as well.
+- Changes made in Windows Settings at the same moment as a switch no longer cause "Display detection failed" errors or a failed restore: Display Switcher waits a moment and tries again.
+
 ## [0.1.2] - 2026-12-03
 
 ### Fixed
@@ -66,7 +74,8 @@ First public preview.
 - Saved configurations for rollback contain adapter IDs that change after a reboot; after a reboot the emergency fallback (Windows extend) is used instead.
 - Not code-signed yet, so SmartScreen may warn on first launch.
 
-[Unreleased]: https://github.com/nikolastjepanovic/display-switcher/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/nikolastjepanovic/display-switcher/compare/v0.1.3...HEAD
+[0.1.3]: https://github.com/nikolastjepanovic/display-switcher/compare/v0.1.2...v0.1.3
 [0.1.2]: https://github.com/nikolastjepanovic/display-switcher/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/nikolastjepanovic/display-switcher/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/nikolastjepanovic/display-switcher/releases/tag/v0.1.0

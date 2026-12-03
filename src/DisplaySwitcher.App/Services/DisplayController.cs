@@ -107,7 +107,20 @@ public sealed class DisplayController : IDisposable
     {
         try
         {
-            var inventory = await Task.Run(_detector.Detect);
+            DisplayInventory inventory;
+            try
+            {
+                inventory = await Task.Run(_detector.Detect);
+            }
+            catch (Exception first)
+            {
+                // Windows can refuse to report the displays for a moment while it is still
+                // switching them (also after a change made in Windows Settings). Read once more.
+                _log.Debug($"Display detection failed, trying again: {first.Message}");
+                await Task.Delay(1500);
+                inventory = await Task.Run(_detector.Detect);
+            }
+
             SetInventory(inventory);
             CreateDefaultProfilesIfNeeded();
             InitializeKeptProfile();

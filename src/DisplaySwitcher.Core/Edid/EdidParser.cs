@@ -19,6 +19,9 @@ public sealed record EdidInfo
     public int? MinVerticalHz { get; init; }
     public int? MaxVerticalHz { get; init; }
     public int ExtensionCount { get; init; }
+
+    /// <summary>Resolutions and refresh rates the display announces (see <see cref="EdidModes"/>).</summary>
+    public IReadOnlyList<Models.DisplayModeInfo> Modes { get; init; } = [];
 }
 
 /// <summary>
@@ -87,6 +90,7 @@ public static class EdidParser
             MinVerticalHz = minV,
             MaxVerticalHz = maxV,
             ExtensionCount = edid[126],
+            Modes = EdidModes.Read(edid),
         };
         return true;
     }

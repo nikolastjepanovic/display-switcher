@@ -92,11 +92,93 @@ public sealed class DisplaySwitchingEngine : IDisplaySwitcher
             _log($"Backup before extend failed: {ex.Message}");
         }
 
-        int err = SetDisplayConfig(0, null, 0, null, SetDisplayConfigFlags.Apply | SetDisplayConfigFlags.TopologyExtend | SetDisplayConfigFlags.AllowChanges | SetDisplayConfigFlags.SaveToDatabase);
+        // A topology flag may only be combined with SDC_APPLY (with SDC_ALLOW_CHANGES or
+        // SDC_SAVE_TO_DATABASE Windows answers ERROR_INVALID_PARAMETER), exactly what Win+P does.
+        int err = SetDisplayConfig(0, null, 0, null, SetDisplayConfigFlags.Apply | SetDisplayConfigFlags.TopologyExtend);
         _log($"SetDisplayConfig(EXTEND) -> {err}");
-        return err == ERROR_SUCCESS
-            ? SwitchResult.Ok(Loc.T("Engine.ExtendOk"), backup)
+        if (err == ERROR_GEN_FAILURE)
+        {
+            Thread.Sleep(700);
+            err = SetDisplayConfig(0, null, 0, null, SetDisplayConfigFlags.Apply | SetDisplayConfigFlags.TopologyExtend);
+            _log($"SetDisplayConfig(EXTEND) (attempt 2) -> {err}");
+        }
+
+        if (err == ERROR_SUCCESS)
+        {
+            // Windows extends to the displays of its last saved extended layout, which can
+            // leave a connected display (often a TV) off. Turn the rest on as well.
+            Thread.Sleep(500);
+            var rest = TurnOnEveryConnectedDisplay();
+            return rest is { Success: false }
+                ? SwitchResult.Ok(Loc.T("Engine.ExtendOk"), backup, [rest.Message])
+                : SwitchResult.Ok(Loc.T("Engine.ExtendOk"), backup);
+        }
+
+        // Fall back to turning every connected display on ourselves.
+        var fallback = TurnOnEveryConnectedDisplay();
+        return fallback is { Success: true }
+            ? fallback with { Message = Loc.T("Engine.ExtendOk") }
             : SwitchResult.Fail(Loc.F("Engine.ExtendFailed", DescribeError(err)), err);
+    }
+
+    /// <summary>The display's native resolution at the highest refresh rate it announces.</summary>
+    private static SavedDisplayMode? FastestNativeMode(DisplayInfo d)
+    {
+        var preferred = DeviceInfo.GetPreferredMode(new LUID { LowPart = (uint)(d.AdapterLuid & 0xFFFFFFFF), HighPart = (int)(d.AdapterLuid >> 32) }, d.Identity.TargetId);
+        if (preferred is not { width: > 0 } pm)
+        {
+            return null;
+        }
+
+        int hz = d.SupportedModes.Where(m => m.Width == pm.width && m.Height == pm.height).Select(m => m.RefreshHz).DefaultIfEmpty(0).Max();
+        return hz > 0
+            ? new SavedDisplayMode { Width = (int)pm.width, Height = (int)pm.height, RefreshNumerator = (uint)hz, RefreshDenominator = 1 }
+            : null;
+    }
+
+    private SwitchResult? TurnOnEveryConnectedDisplay()
+    {
+        try
+        {
+            var inventory = new Detection.WindowsDisplayDetector().Detect();
+            var requests = inventory.Displays
+                .Where(d => d.IsConnected || d.IsActive)
+                .Select(d => new DisplayRequest { Display = d, Enabled = true, IsPrimary = d.IsPrimary, Mode = d.CurrentMode ?? FastestNativeMode(d) })
+                .ToList();
+            if (requests.Count == 0)
+            {
+                return null;
+            }
+
+            var primary = requests.FirstOrDefault(r => r.IsPrimary) ?? requests[0];
+            var result = Run(requests, KeyOf(primary.Display), Loc.T("Engine.ExtendOk"), closeGaps: false);
+            var wasOff = inventory.Displays.Where(d => !d.IsActive).Select(d => d.Key).ToHashSet();
+            if (result.Success && wasOff.Count > 0)
+            {
+                // A display that was off has only the modes of its EDID, which may not include
+                // its fastest refresh rate. Now that it is on, Windows lists every mode: use the
+                // highest refresh rate at the resolution it is running at.
+                var now = new Detection.WindowsDisplayDetector().Detect();
+                var faster = now.Displays
+                    .Where(d => wasOff.Contains(d.Key) && d.CurrentMode is not null)
+                    .Select(d => (d, hz: d.SupportedModes.Where(m => m.Width == d.CurrentMode!.Width && m.Height == d.CurrentMode.Height).Select(m => m.RefreshHz).DefaultIfEmpty(0).Max()))
+                    .Where(x => x.hz > x.d.CurrentMode!.RefreshRateHz + 1)
+                    .Select(x => new DisplayRequest { Display = x.d, Enabled = true, IsPrimary = x.d.IsPrimary, Mode = x.d.CurrentMode! with { RefreshNumerator = (uint)x.hz, RefreshDenominator = 1, Timing = null } })
+                    .ToList();
+                if (faster.Count > 0)
+                {
+                    var primaryNow = now.Displays.FirstOrDefault(d => d.IsPrimary);
+                    Run(faster, primaryNow is null ? null : KeyOf(primaryNow), Loc.T("Engine.ExtendOk"), closeGaps: false);
+                }
+            }
+
+            return result;
+        }
+        catch (DisplayConfigException ex)
+        {
+            _log($"Turning every display on failed: {ex.Message}");
+            return null;
+        }
     }
 
     public SwitchResult Restore(ConfigurationBackup backup)
@@ -111,8 +193,24 @@ public sealed class DisplaySwitchingEngine : IDisplaySwitcher
             return SwitchResult.Fail(Loc.F("Engine.BackupUnusable", ex.Message));
         }
 
-        int err = SetDisplayConfig((uint)snapshot.Paths.Length, snapshot.Paths, (uint)snapshot.Modes.Length, snapshot.Modes, ApplyFlags);
-        _log($"Restore '{backup.Description}' -> {err}");
+        // Like any apply, a restore right after a switch can be refused while the driver is
+        // still busy with it; try again before falling back.
+        int err = ERROR_SUCCESS;
+        for (int attempt = 1; attempt <= ApplyAttempts + 1; attempt++)
+        {
+            if (attempt > 1)
+            {
+                Thread.Sleep(TimeSpan.FromMilliseconds(700 * (attempt - 1)));
+            }
+
+            err = SetDisplayConfig((uint)snapshot.Paths.Length, snapshot.Paths, (uint)snapshot.Modes.Length, snapshot.Modes, ApplyFlags);
+            _log($"Restore '{backup.Description}'{(attempt > 1 ? $" (attempt {attempt})" : "")} -> {err}");
+            if (err != ERROR_GEN_FAILURE)
+            {
+                break;
+            }
+        }
+
         if (err == ERROR_SUCCESS)
         {
             return SwitchResult.Ok(Loc.T("Engine.Restored"), null);

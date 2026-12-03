@@ -8,6 +8,49 @@ namespace DisplaySwitcher.Core.Tests;
 public class EdidParserTests
 {
     [Fact]
+    public void Reads_modes_from_detailed_timings_and_cta_video_codes()
+    {
+        var edid = new byte[256];
+        TestData.Edid().CopyTo(edid, 0);
+        edid[126] = 1;
+
+        // Detailed timing in the base block: 2560x1440, total 2720x1525, 497.76 MHz -> 120 Hz.
+        int clock = 49776;
+        edid[108] = (byte)clock;
+        edid[109] = (byte)(clock >> 8);
+        edid[110] = 0x00; // h active low (2560 = 0xA00)
+        edid[111] = 0xA0; // h blank low (160)
+        edid[112] = 0xA0; // h active high nibble A, h blank high 0
+        edid[113] = 0xA0; // v active low (1440 = 0x5A0)
+        edid[114] = 0x55; // v blank low (85)
+        edid[115] = 0x50; // v active high nibble 5, v blank high 0
+
+        // CTA-861 extension with VICs 97 (3840x2160@60) and 118 (3840x2160@120), 16 with the native flag.
+        edid[128] = 0x02;
+        edid[129] = 0x03;
+        edid[130] = 8; // detailed timings start (none here)
+        edid[132] = (2 << 5) | 3;
+        edid[133] = 97;
+        edid[134] = 118;
+        edid[135] = 128 + 16;
+
+        var modes = EdidModes.Read(edid);
+
+        Assert.Contains(modes, m => m is { Width: 3840, Height: 2160, RefreshHz: 120 });
+        Assert.Contains(modes, m => m is { Width: 3840, Height: 2160, RefreshHz: 60 });
+        Assert.Contains(modes, m => m is { Width: 2560, Height: 1440, RefreshHz: 120 });
+        Assert.Contains(modes, m => m is { Width: 1920, Height: 1080, RefreshHz: 60 });
+        Assert.True(EdidParser.TryParse(edid, out var info));
+        Assert.Equal(modes.Count, info!.Modes.Count);
+    }
+
+    [Fact]
+    public void Base_block_without_timings_has_no_modes()
+    {
+        Assert.Empty(EdidModes.Read(TestData.Edid()));
+    }
+
+    [Fact]
     public void Parses_identity_fields()
     {
         Assert.True(EdidParser.TryParse(TestData.Edid(), out var info));

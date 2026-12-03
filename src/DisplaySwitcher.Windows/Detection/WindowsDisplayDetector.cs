@@ -183,7 +183,9 @@ public sealed class WindowsDisplayDetector : IDisplayDetector
             NativeResolution = native,
             NativeRefreshHz = nativeHz,
             Hdr = DeviceInfo.GetHdr(t.Adapter, t.TargetId),
-            SupportedModes = gdi is null ? [] : EnumerateModes(gdi),
+            // Windows lists modes only for a display that is on; for one that is off use the
+            // modes its EDID announces, so for example a TV's 120 Hz can be chosen in a profile.
+            SupportedModes = gdi is null ? edid?.Modes ?? [] : EnumerateModes(gdi),
         };
     }
 
